@@ -11,10 +11,17 @@ import {
   ShopByCategory,
 } from "@/components/homepage/sections";
 import { siteConfig } from "@/config/site";
-import { brandPillars, demoProducts, homeCategories, occasions } from "@/lib/demo-content";
+import {
+  getBestSellers,
+  getFeaturedCollection,
+  getHeroBanner,
+  getHomepageCategories,
+  getNewArrivals,
+} from "@/lib/catalog/queries";
+import { brandPillars, occasions } from "@/lib/demo-content";
 
-// Homepage content is demo data until Milestone 2 moves it into the database.
-const heroSlide: HeroSlide = {
+// Copy used when the admin has not set up a hero banner yet.
+const fallbackHero: HeroSlide = {
   eyebrow: "New season · Accra",
   title: ["Find Your Style.", "Wear Your Confidence."],
   subtitle: "Discover beautiful dresses designed to make every moment feel special.",
@@ -22,7 +29,6 @@ const heroSlide: HeroSlide = {
     src: "/images/demo/blush-ruched-midi.jpg",
     alt: "Blush-pink ruched midi dress with sheer mesh yoke and long sleeves, styled in a boutique",
   },
-  caption: { label: "The Amara Ruched Midi", href: "/product/blush-ruched-midi" },
   primary: { label: "Shop Collection", href: "/shop" },
   secondary: { label: "Explore New Arrivals", href: "/shop?sort=newest" },
 };
@@ -39,9 +45,15 @@ const organizationJsonLd = {
   sameAs: [siteConfig.instagram.url],
 };
 
-export default function HomePage() {
-  const newArrivals = demoProducts.filter((p) => p.isNew).slice(0, 4);
-  const bestSellers = demoProducts.filter((p) => p.isBestSeller).slice(0, 4);
+export default async function HomePage() {
+  const [hero, categories, newArrivals, bestSellers, featured] = await Promise.all([
+    getHeroBanner(),
+    getHomepageCategories(),
+    getNewArrivals(4),
+    getBestSellers(4),
+    getFeaturedCollection(),
+  ]);
+  const slide = hero ?? fallbackHero;
 
   return (
     <>
@@ -49,9 +61,9 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c") }}
       />
-      <Hero slide={heroSlide} />
+      <Hero slide={slide} />
       <ServiceStrip />
-      <ShopByCategory categories={homeCategories} />
+      <ShopByCategory categories={categories} />
       <ProductRail
         id="new"
         eyebrow="Just landed"
@@ -70,7 +82,7 @@ export default function HomePage() {
         products={bestSellers}
         viewAllHref="/shop?sort=best-selling"
       />
-      <FeaturedCollection />
+      <FeaturedCollection collection={featured} />
       <OccasionInspiration occasions={occasions} />
       <CustomerReviews reviews={[]} />
       <InstagramGallery />

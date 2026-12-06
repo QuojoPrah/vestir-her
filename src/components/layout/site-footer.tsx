@@ -2,6 +2,7 @@ import Link from "next/link";
 import { InstagramIcon, WhatsAppIcon } from "@/components/shared/brand-icons";
 import { Container } from "@/components/shared/ui";
 import { footerNav, paymentMethods, siteConfig, type NavLink } from "@/config/site";
+import type { StorePublicSettings } from "@/lib/catalog/types";
 import { whatsappUrl } from "@/lib/utils";
 import { Logo } from "./logo";
 
@@ -22,7 +23,10 @@ function Column({ title, links }: { title: string; links: NavLink[] }) {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ settings }: { settings?: StorePublicSettings }) {
+  const wa = settings?.whatsappNumber ?? siteConfig.whatsappNumber;
+  const greeting = settings?.whatsappGreeting ?? siteConfig.whatsappGreeting;
+  const instagram = settings?.instagramUrl ?? siteConfig.instagram.url;
   return (
     <footer className="mt-auto bg-wine text-ivory">
       <Container className="grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:py-20">
@@ -34,7 +38,7 @@ export function SiteFooter() {
           <p className="mt-4 font-display text-lg italic text-gold-soft">{siteConfig.slogan}</p>
           <div className="mt-6 flex gap-3">
             <a
-              href={siteConfig.instagram.url}
+              href={instagram}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Vestir Her on Instagram (${siteConfig.instagram.handle})`}
@@ -43,7 +47,7 @@ export function SiteFooter() {
               <InstagramIcon className="h-[18px] w-[18px]" />
             </a>
             <a
-              href={whatsappUrl(siteConfig.whatsappNumber, siteConfig.whatsappGreeting)}
+              href={whatsappUrl(wa, greeting)}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Vestir Her on WhatsApp"

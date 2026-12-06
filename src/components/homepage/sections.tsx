@@ -7,11 +7,23 @@ import { Reveal } from "@/components/shared/reveal";
 import { ButtonLink, Container, GoldRule, SectionHeading } from "@/components/shared/ui";
 import { ProductCard } from "@/components/products/product-card";
 import { siteConfig } from "@/config/site";
-import type { CategoryTile, DemoProduct, Silhouette } from "@/lib/demo-content";
+import type { CategoryTileData, ProductSummary } from "@/lib/catalog/types";
+import type { Silhouette } from "@/lib/demo-content";
+
+// Placeholder artwork for categories that have no photo yet.
+const TILE_ART: { tone: string; silhouette: Silhouette }[] = [
+  { tone: "#4b1022", silhouette: "maxi" },
+  { tone: "#c6a15b", silhouette: "a-line" },
+  { tone: "#6b6168", silhouette: "bodycon" },
+  { tone: "#a64b23", silhouette: "wrap" },
+  { tone: "#efb3a6", silhouette: "bodycon" },
+  { tone: "#b3122e", silhouette: "mini" },
+];
 
 /* ------------------------------------------------------------ Categories */
 
-export function ShopByCategory({ categories }: { categories: CategoryTile[] }) {
+export function ShopByCategory({ categories }: { categories: CategoryTileData[] }) {
+  if (categories.length === 0) return null;
   return (
     <section className="py-20 sm:py-28" aria-labelledby="categories-title">
       <Container>
@@ -26,18 +38,18 @@ export function ShopByCategory({ categories }: { categories: CategoryTile[] }) {
         />
         <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
           {categories.map((cat, i) => (
-            <li key={cat.href}>
+            <li key={cat.slug}>
               <Reveal delay={(i % 3) * 0.08}>
-                <Link href={cat.href} className="group relative block aspect-[4/5] overflow-hidden bg-beige sm:aspect-[5/6]">
+                <Link href={`/categories/${cat.slug}`} className="group relative block aspect-[4/5] overflow-hidden bg-beige sm:aspect-[5/6]">
                   {cat.image ? (
                     <Image src={cat.image.src} alt={cat.image.alt} fill sizes="(min-width:1024px) 31vw, 48vw" className="object-cover transition-transform duration-[1.4s] ease-[var(--ease-luxe)] group-hover:scale-105" />
                   ) : (
-                    <DressArt colour={cat.tone} silhouette={cat.silhouette} background="#ede2d3" label={null} className="transition-transform duration-[1.4s] ease-[var(--ease-luxe)] group-hover:scale-105" />
+                    <DressArt colour={TILE_ART[i % TILE_ART.length].tone} silhouette={TILE_ART[i % TILE_ART.length].silhouette} background="#ede2d3" label={null} className="transition-transform duration-[1.4s] ease-[var(--ease-luxe)] group-hover:scale-105" />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-wine/85 via-wine/10 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-4 text-ivory sm:p-7">
-                    <h3 className="text-[1.45rem] leading-tight sm:text-[2.1rem]">{cat.title}</h3>
-                    <p className="mt-2 hidden max-w-xs text-sm text-ivory/80 sm:block">{cat.description}</p>
+                    <h3 className="text-[1.45rem] leading-tight sm:text-[2.1rem]">{cat.name}</h3>
+                    <p className="mt-2 hidden max-w-xs text-sm text-ivory/80 sm:block">{cat.description ?? ""}</p>
                     <span className="eyebrow mt-3 inline-flex items-center gap-2 text-gold-soft sm:mt-5">
                       Shop now <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" strokeWidth={1.5} />
                     </span>
@@ -67,7 +79,7 @@ export function ProductRail({
   eyebrow: string;
   title: string;
   description?: string;
-  products: DemoProduct[];
+  products: ProductSummary[];
   viewAllHref: string;
   tone?: "ivory" | "beige";
 }) {
@@ -87,9 +99,9 @@ export function ProductRail({
         />
         <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-12 sm:overflow-visible sm:px-0 lg:grid-cols-4">
           {products.map((p, i) => (
-            <li key={p.slug} className="w-[68vw] shrink-0 snap-start sm:w-auto">
+            <li key={p.id} className="w-[68vw] shrink-0 snap-start sm:w-auto">
               <Reveal delay={(i % 4) * 0.07}>
-                <ProductCard product={p} />
+                <ProductCard product={p} priority={false} />
               </Reveal>
             </li>
           ))}
@@ -142,7 +154,14 @@ export function BrandStory({ pillars }: { pillars: { title: string; body: string
 
 /* ------------------------------------------------------------ Featured collection */
 
-export function FeaturedCollection() {
+export function FeaturedCollection({
+  collection,
+}: {
+  collection: { name: string; slug: string; headline: string | null; description: string | null; imageUrl: string | null } | null;
+}) {
+  if (!collection) return null;
+  const [lead, ...rest] = (collection.headline ?? collection.name).split(" ");
+  const last = rest.pop();
   return (
     <section className="py-20 sm:py-28" aria-labelledby="featured-title">
       <Container>
@@ -152,16 +171,15 @@ export function FeaturedCollection() {
             <DressArt colour="#b3122e" silhouette="wrap" background="#4b1022" />
           </div>
           <Reveal className="flex flex-col justify-center px-6 py-14 text-ivory sm:px-14 lg:px-16">
-            <p className="eyebrow text-gold-soft">Featured collection · The Evening Edit</p>
+            <p className="eyebrow text-gold-soft">Featured collection · {collection.name}</p>
             <h2 id="featured-title" className="mt-6 text-5xl sm:text-6xl">
-              Made for Your <em className="font-normal text-gold-soft">Moments.</em>
+              {[lead, ...rest].join(" ")} {last && <em className="font-normal text-gold-soft">{last}</em>}
             </h2>
             <p className="mt-6 max-w-md text-[0.98rem] leading-relaxed text-ivory/75">
-              Satin, mesh and sculpted silhouettes in deep jewel tones — chosen for dinners, celebrations and every evening you
-              want to remember.
+              {collection.description}
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
-              <ButtonLink href="/collections/evening-edit" className="bg-ivory text-wine hover:bg-gold-soft">
+              <ButtonLink href={`/collections/${collection.slug}`} className="bg-ivory text-wine hover:bg-gold-soft">
                 Shop the collection
               </ButtonLink>
               <ButtonLink href="/collections" variant="light">

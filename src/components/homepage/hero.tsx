@@ -3,16 +3,9 @@
 import { motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { ButtonLink } from "@/components/shared/ui";
+import type { HeroBanner } from "@/lib/catalog/types";
 
-export type HeroSlide = {
-  eyebrow: string;
-  title: [string, string];
-  subtitle: string;
-  image: { src: string; alt: string };
-  caption?: { label: string; href: string };
-  primary: { label: string; href: string };
-  secondary: { label: string; href: string };
-};
+export type HeroSlide = HeroBanner;
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -31,15 +24,6 @@ export function Hero({ slide }: { slide: HeroSlide }) {
         >
           <Image src={slide.image.src} alt={slide.image.alt} fill priority sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover object-[50%_30%]" />
           <div className="absolute inset-0 bg-gradient-to-t from-wine/90 via-wine/25 to-transparent lg:bg-gradient-to-r lg:from-ivory/25 lg:via-transparent" />
-          {slide.caption && (
-            <a
-              href={slide.caption.href}
-              className="absolute bottom-6 left-6 hidden border border-ivory/60 bg-ivory/90 px-5 py-4 backdrop-blur transition-colors hover:bg-ivory lg:block"
-            >
-              <span className="eyebrow block text-gold">Featured</span>
-              <span className="mt-1 block font-display text-xl text-charcoal">{slide.caption.label}</span>
-            </a>
-          )}
         </motion.div>
 
         {/* Copy */}

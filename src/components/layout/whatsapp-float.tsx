@@ -1,12 +1,11 @@
 import { WhatsAppIcon } from "@/components/shared/brand-icons";
-import { siteConfig } from "@/config/site";
 import { whatsappUrl } from "@/lib/utils";
 
 /** Floating WhatsApp assistance button shown on every storefront page. */
-export function WhatsAppFloat() {
+export function WhatsAppFloat({ number, greeting }: { number: string; greeting: string }) {
   return (
     <a
-      href={whatsappUrl(siteConfig.whatsappNumber, siteConfig.whatsappGreeting)}
+      href={whatsappUrl(number, greeting)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with Vestir Her on WhatsApp"

@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { DressArt } from "@/components/shared/dress-art";
-import type { DemoProduct } from "@/lib/demo-content";
+import type { ProductSummary } from "@/lib/catalog/types";
 import { formatGHS } from "@/lib/utils";
 import { WishlistButton } from "./wishlist-button";
 
-export function ProductCard({ product, priority = false }: { product: DemoProduct; priority?: boolean }) {
+export function ProductCard({ product, priority = false }: { product: ProductSummary; priority?: boolean }) {
   const href = `/product/${product.slug}`;
   const onSale = product.salePrice != null && product.salePrice < product.price;
   const visibleColours = product.colours.slice(0, 4);
@@ -23,16 +23,19 @@ export function ProductCard({ product, priority = false }: { product: DemoProduc
               sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 48vw"
               className="object-cover transition-transform duration-[1.2s] ease-[var(--ease-luxe)] group-hover:scale-[1.04]"
             />
-          ) : (
+          ) : product.illustration ? (
             <DressArt
-              colour={product.colours[0].hex}
-              silhouette={product.silhouette}
+              colour={product.illustration.colour}
+              silhouette={product.illustration.silhouette}
               className="transition-transform duration-[1.2s] ease-[var(--ease-luxe)] group-hover:scale-[1.04]"
             />
+          ) : (
+            <span className="flex h-full items-center justify-center font-display text-lg text-muted">Photo coming soon</span>
           )}
         </Link>
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5">
-          {product.isNew && <span className="bg-ivory px-2.5 py-1 text-[0.6rem] font-medium uppercase tracking-[0.18em] text-burgundy">New</span>}
+          {product.soldOut && <span className="bg-charcoal px-2.5 py-1 text-[0.6rem] font-medium uppercase tracking-[0.18em] text-ivory">Sold out</span>}
+          {product.isNewArrival && !product.soldOut && <span className="bg-ivory px-2.5 py-1 text-[0.6rem] font-medium uppercase tracking-[0.18em] text-burgundy">New</span>}
           {onSale && <span className="bg-burgundy px-2.5 py-1 text-[0.6rem] font-medium uppercase tracking-[0.18em] text-ivory">Sale</span>}
         </div>
         <WishlistButton slug={product.slug} name={product.name} className="absolute right-2 top-2" />
@@ -45,7 +48,7 @@ export function ProductCard({ product, priority = false }: { product: DemoProduc
       </div>
 
       <div className="mt-4 flex flex-1 flex-col">
-        <p className="text-[0.66rem] uppercase tracking-[0.16em] text-muted">{product.category}</p>
+        {product.categoryName && <p className="text-[0.66rem] uppercase tracking-[0.16em] text-muted">{product.categoryName}</p>}
         <h3 className="mt-1.5 font-display text-[1.3rem] leading-tight text-charcoal">
           <Link href={href} className="hover:text-burgundy">
             {product.name}
@@ -70,7 +73,7 @@ export function ProductCard({ product, priority = false }: { product: DemoProduc
             ))}
           </ul>
           <p className="truncate text-[0.68rem] tracking-wide text-muted">
-            {product.sizes[0]}–{product.sizes[product.sizes.length - 1]}
+            {product.soldOut ? "Sold out" : product.sizesInStock.join(" · ")}
           </p>
         </div>
       </div>
