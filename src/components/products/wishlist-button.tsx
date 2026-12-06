@@ -2,12 +2,14 @@
 
 import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { setWishlisted, syncWishlist } from "@/actions/wishlist";
 import { cn } from "@/lib/utils";
 
 /**
- * Guest wishlist kept in localStorage. In Milestone 3 signed-in customers'
- * wishlists move to the database and this store syncs into it on sign-in.
+ * The wishlist is kept in localStorage so guests can use it. When the visitor
+ * is signed in, the first hook on the page merges it with their account
+ * (syncWishlist) and later changes are saved to the account too.
  */
 const KEY = "vh:wishlist";
 const listeners = new Set<() => void>();
@@ -50,10 +52,58 @@ function subscribe(cb: () => void) {
   };
 }
 
+const SYNCED_KEY = "vh:wishlist:account";
+let sync: Promise<boolean> | null = null;
+
+function syncedAccount(): string | null {
+  try {
+    return localStorage.getItem(SYNCED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** On sign-out: the list stays in the account, not on a possibly shared device. */
+export function clearLocalWishlist() {
+  try {
+    localStorage.removeItem(SYNCED_KEY);
+  } catch {
+    /* ignore */
+  }
+  sync = null;
+  write([]);
+}
+
+/** Runs once per page load; resolves true when the visitor is signed in. */
+function syncOnce(): Promise<boolean> {
+  sync ??= syncWishlist(read(), syncedAccount())
+    .then((result) => {
+      if (!result) return false;
+      try {
+        localStorage.setItem(SYNCED_KEY, result.userId);
+      } catch {
+        /* ignore */
+      }
+      write(result.slugs);
+      return true;
+    })
+    .catch(() => false);
+  return sync;
+}
+
 export function useWishlist() {
   const items = useSyncExternalStore(subscribe, read, () => EMPTY);
-  const toggle = (slug: string) => write(items.includes(slug) ? items.filter((s) => s !== slug) : [...items, slug]);
-  return { items, toggle, has: (slug: string) => items.includes(slug) };
+  useEffect(() => {
+    void syncOnce();
+  }, []);
+  const toggle = (slug: string) => {
+    const saved = !items.includes(slug);
+    write(saved ? [slug, ...items] : items.filter((s) => s !== slug));
+    void syncOnce().then((signedIn) => {
+      if (signedIn) void setWishlisted(slug, saved);
+    });
+  };
+  return { items, toggle, has: (slug: string) => items.includes(slug), synced: syncOnce };
 }
 
 export function WishlistButton({ slug, name, className }: { slug: string; name: string; className?: string }) {

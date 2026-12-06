@@ -4,7 +4,7 @@
 
 The e-commerce site for Vestir Her, a women's fashion boutique in Accra, Ghana, delivering nationwide. It's built as a full store: catalogue, cart, Paystack checkout (MTN MoMo, Telecel Cash, AT Money, cards), WhatsApp ordering, customer accounts and an admin dashboard the owner runs without touching code.
 
-> **Status: Milestone 2 of 7 (database and backend).** The homepage now reads from PostgreSQL. Accounts, roles, the admin sign-in gate and newsletter double opt-in work. Products are **demo data** seeded from `src/lib/demo-content.ts` (flagged `isDemo`). There's no shop page, checkout or admin editing yet; see [Roadmap](#roadmap).
+> **Status: Milestone 3 of 7 (storefront).** Customers can browse, filter, search, open product pages, choose size and colour, fill a bag and keep a wishlist. Products are **demo data** seeded from `src/lib/demo-content.ts` (flagged `isDemo`). Checkout and admin editing are not built yet; see [Roadmap](#roadmap).
 
 ## Stack
 
@@ -17,7 +17,7 @@ The e-commerce site for Vestir Her, a women's fashion boutique in Accra, Ghana, 
 | Auth | Better Auth (email + password, database sessions, role-based access) |
 | Email | Resend (logs to the console in development when no key is set) |
 | Validation | Zod 4 |
-| Tests | Vitest + Testing Library (unit), Vitest against a real Postgres (integration), Playwright (end-to-end, from Milestone 3) |
+| Tests | Vitest + Testing Library (unit), Vitest against a real Postgres (integration), Playwright (end-to-end, desktop and mobile) |
 | Planned | Paystack, Cloudinary, Vercel |
 
 **Why Better Auth rather than Auth.js:** the brief allows "Auth.js or similar". Auth.js v5's email-and-password support is a bare credentials hook with no password hashing, reset flow or rate limiting, and it can't use database sessions with credentials. Better Auth provides all of these, stores sessions in our own Postgres (so signing someone out or changing their role takes effect immediately) and uses the Prisma schema we already have.
@@ -47,6 +47,7 @@ Set `SEED_DEMO_PRODUCTS=false` to seed everything except the demo products. The 
 | `npm run typecheck` | TypeScript |
 | `npm test` | Unit tests |
 | `npm run test:integration` | Integration tests. Creates and drops a throwaway `vestir_her_test` database on the server in `DATABASE_URL` |
+| `npm run test:e2e` | End-to-end tests in Chrome, desktop and phone sizes. Run `npm run build` first; it starts `npm start` itself and uses the seeded database in `DATABASE_URL` (it adds guest bags and `e2e-…@example.test` customer accounts) |
 | `npm run db:migrate` / `db:deploy` | Create a migration in development / apply migrations in production |
 | `npm run db:seed` / `db:studio` | Seed reference data / browse the database |
 | `npm run admin:create` | Create a team account, or change an existing account's role (signs them out) |
@@ -118,16 +119,26 @@ tests/unit/         Vitest tests
 | --- | --- | --- |
 | 1. Design foundation | Stack, design tokens, layouts, navigation, homepage | ✅ Done |
 | 2. Database & backend | PostgreSQL, Prisma schema and migrations, Better Auth, roles, validation | ✅ Done |
-| 3. Storefront | Shop, filters, search, product pages, variants, cart, wishlist | Next |
-| 4. Admin dashboard | Products, inventory, orders, WhatsApp requests, customers, settings, Cloudinary | |
+| 3. Storefront | Shop, filters, search, product pages, variants, cart, wishlist | ✅ Done |
+| 4. Admin dashboard | Products, inventory, orders, WhatsApp requests, customers, settings, Cloudinary | Next |
 | 5. Checkout & integrations | Paystack + verified webhooks, WhatsApp ordering, delivery zones, email, tracking | |
 | 6. Content, SEO & analytics | Real products, policies, sitemap, structured data, GA/Meta Pixel with consent | |
 | 7. Testing & deployment | Playwright suite, Vercel staging and production, launch checklist | |
 
-## Known limitations (Milestone 2)
+## Storefront notes
 
-- Links to the shop, product, category, cart and info pages show the branded 404 until Milestone 3.
-- The account page shows orders, addresses and wishlist as "coming soon". The wishlist heart still saves to the visitor's browser.
-- The admin dashboard shows live figures only. Editing products, orders and settings arrives in Milestone 4.
-- Emails are printed to the server console until `RESEND_API_KEY` is set. In production the app refuses to send without it.
-- The WhatsApp number is stored in the database settings (`StoreSettings`). Until the settings screen exists, the seed copies `WHATSAPP_BUSINESS_NUMBER` into it.
+- **Filters live in the URL** (`/shop?size=m&colour=black&sort=price-asc`), so results can be shared and bookmarked. Size, colour and "in stock" apply to the same variant: "size M in black, in stock" only matches if that exact combination is available.
+- **The bag is stored in the database**, for guests through a random httpOnly cookie and for customers on their account. A guest's bag merges into their account when they sign in. The browser only sends a variant id and a quantity: prices, names and stock always come from the database, and every bag view re-checks stock and flags anything that has sold out.
+- **A bag does not hold stock.** Stock is reserved atomically when an order is placed (Milestone 5).
+- **The wishlist** works for guests in the browser. When signed in, it is saved to the account and appears on every device. Signing out clears it from that browser.
+- **Exact stock counts are only shown when low** ("Only 2 left"), so competitors can't read stock levels.
+
+## Known limitations (Milestone 3)
+
+- Checkout is not open: the bag shows a disabled "Checkout opening soon" button. Paystack, WhatsApp ordering and delivery fees arrive in Milestone 5.
+- "Ask about this dress on WhatsApp" opens a chat with a pre-filled message. Recording these as WhatsApp order requests for staff to follow up comes with Milestone 5.
+- Product pages are cached for up to an hour, so a stock figure on the page can briefly lag behind; the bag always checks live stock. From Milestones 4 and 5, every stock change refreshes the cache immediately.
+- Unknown product, category and collection addresses show the "Page not found" page with a `noindex` tag but an HTTP 200 status. This is how Next.js streams pages with Cache Components; returning a true 404 would need a database check on every request in `src/proxy.ts`, which is a Milestone 6 (SEO) decision.
+- Reviews show only approved reviews and there are none yet. Writing a review (for verified buyers) comes with orders in Milestone 5.
+- About, Contact, FAQ, delivery, returns and legal pages still show the 404 page until Milestone 6.
+- Emails are printed to the server console until `RESEND_API_KEY` is set.

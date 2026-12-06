@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { CartCount } from "@/components/cart/cart-count";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { WhatsAppFloat } from "@/components/layout/whatsapp-float";
@@ -12,7 +14,13 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
         Skip to content
       </a>
       <AnnouncementBar messages={settings.announcements} />
-      <SiteHeader />
+      <SiteHeader
+        cartCount={
+          <Suspense fallback={null}>
+            <CartCount />
+          </Suspense>
+        }
+      />
       <main id="main" className="flex-1">
         {children}
       </main>

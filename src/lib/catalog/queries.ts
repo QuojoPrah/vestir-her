@@ -11,7 +11,7 @@ export const TAGS = { catalog: "catalog", content: "content", settings: "setting
 /** Visible in the storefront: published, not deleted. */
 export const visibleProduct = { status: "ACTIVE", deletedAt: null } satisfies Prisma.ProductWhereInput;
 
-const summarySelect = {
+export const summarySelect = {
   id: true,
   slug: true,
   name: true,

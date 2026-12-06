@@ -70,7 +70,6 @@ function useSubmit() {
 }
 
 export function LoginForm() {
-  const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const { pending, error, run } = useSubmit();
 
@@ -78,10 +77,8 @@ export function LoginForm() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const ok = await run(() => signIn.email({ email: String(f.get("email")), password: String(f.get("password")) }));
-    if (ok) {
-      router.replace(next);
-      router.refresh();
-    }
+    // Full page load: prefetched pages were rendered for a signed-out visitor.
+    if (ok) window.location.assign(next);
   }
 
   return (
@@ -112,7 +109,6 @@ export function LoginForm() {
 }
 
 export function RegisterForm() {
-  const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const { pending, error, setError, run } = useSubmit();
 
@@ -130,10 +126,8 @@ export function RegisterForm() {
         ...(phone ? { phone } : {}),
       }),
     );
-    if (ok) {
-      router.replace(next);
-      router.refresh();
-    }
+    // Full page load: prefetched pages were rendered for a signed-out visitor.
+    if (ok) window.location.assign(next);
   }
 
   return (

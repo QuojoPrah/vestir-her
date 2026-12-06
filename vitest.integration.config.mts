@@ -9,6 +9,7 @@ export default defineConfig({
       "@": src,
       // Next's guard module throws outside the Next bundler; tests run server code directly.
       "server-only": fileURLToPath(new URL("./tests/integration/empty.ts", import.meta.url)),
+      "next/cache": fileURLToPath(new URL("./tests/integration/next-cache.ts", import.meta.url)),
     },
   },
   test: {

@@ -1,8 +1,15 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import { WhatsAppIcon } from "@/components/shared/brand-icons";
 import { whatsappUrl } from "@/lib/utils";
 
 /** Floating WhatsApp assistance button shown on every storefront page. */
 export function WhatsAppFloat({ number, greeting }: { number: string; greeting: string }) {
+  // Product pages have their own WhatsApp button next to "Add to bag", and the
+  // float would cover it (and the bag's actions) on phones.
+  const pathname = usePathname();
+  if (pathname.startsWith("/product/") || pathname === "/cart") return null;
   return (
     <a
       href={whatsappUrl(number, greeting)}

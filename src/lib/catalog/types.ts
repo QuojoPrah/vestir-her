@@ -42,3 +42,47 @@ export type StorePublicSettings = {
   instagramUrl: string | null;
   announcements: string[];
 };
+
+export type ProductVariantOption = {
+  id: string;
+  sku: string;
+  size: string;
+  colour: string;
+  /** Effective unit price in pesewas. */
+  price: number;
+  available: number;
+  lowStock: boolean;
+};
+
+export type ProductDetail = {
+  id: string;
+  slug: string;
+  sku: string;
+  name: string;
+  shortDescription: string | null;
+  description: string;
+  price: number;
+  salePrice: number | null;
+  isNewArrival: boolean;
+  sizingNote: string | null;
+  fabricAndCare: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  category: { name: string; slug: string } | null;
+  images: { src: string; alt: string; width: number | null; height: number | null; colour: string | null }[];
+  illustration: { silhouette: Silhouette; colour: string } | null;
+  colours: { name: string; hex: string; slug: string }[];
+  sizes: string[];
+  variants: ProductVariantOption[];
+  reviews: { id: string; authorName: string; rating: number; title: string | null; body: string; createdAt: string; verified: boolean }[];
+  reviewCount: number;
+  averageRating: number | null;
+  primaryCategoryId: string | null;
+};
+
+export type SizeChartRow = {
+  name: string;
+  bust: [number | null, number | null];
+  waist: [number | null, number | null];
+  hips: [number | null, number | null];
+};

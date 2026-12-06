@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/layout/logo";
 import { mainNav, siteConfig, type NavLink } from "@/config/site";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 const iconBtn =
   "relative inline-flex h-11 w-11 items-center justify-center text-charcoal transition-colors hover:text-burgundy";
 
-export function SiteHeader() {
+/** `cartCount` is a server-rendered badge, passed in because it reads cookies. */
+export function SiteHeader({ cartCount }: { cartCount?: ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -57,7 +58,7 @@ export function SiteHeader() {
           <nav aria-label="Main" className="hidden lg:block">
             <ul className="flex items-center gap-7 xl:gap-9">
               {mainNav.filter((l) => l.label !== "Home").slice(0, 4).map((link) => (
-                <DesktopNavItem key={link.label} link={link} active={pathname === link.href} />
+                <DesktopNavItem key={link.label} link={link} active={!link.children && pathname === link.href} />
               ))}
             </ul>
           </nav>
@@ -85,6 +86,7 @@ export function SiteHeader() {
           </Link>
           <Link href="/cart" className={iconBtn} aria-label="Shopping bag">
             <ShoppingBag className="h-5 w-5" strokeWidth={1.4} />
+            {cartCount}
           </Link>
         </div>
       </div>
