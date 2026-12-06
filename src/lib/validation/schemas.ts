@@ -1,15 +1,5 @@
 import { z } from "zod";
-import {
-  cedisToPesewas,
-  digitalAddress,
-  email,
-  ghanaPhone,
-  hexColour,
-  optionalText,
-  region,
-  slug,
-  text,
-} from "./common";
+import { cedisToPesewas, checkbox, digitalAddress, email, ghanaPhone, hexColour, optionalCedis, optionalDate, optionalInt, optionalText, region, slug, text } from "./common";
 
 // ── Accounts ────────────────────────────────────────────────────────
 export const password = z
@@ -61,30 +51,36 @@ export const contactSchema = z.object({
 // ── Catalogue (admin) ──────────────────────────────────────────────
 export const variantInputSchema = z.object({
   id: z.string().optional(),
-  sizeId: z.string().min(1),
-  colourId: z.string().min(1),
-  sku: text(60, 3).transform((s) => s.toUpperCase()),
-  priceOverride: cedisToPesewas.optional(),
-  stockOnHand: z.coerce.number().int().min(0).max(10_000),
+  sizeId: z.string().min(1, "Choose a size."),
+  colourId: z.string().min(1, "Choose a colour."),
+  sku: text(60, 3)
+    .transform((s) => s.toUpperCase())
+    .pipe(z.string().regex(/^[A-Z0-9-]+$/, "SKU: letters, numbers and hyphens only.")),
+  priceOverride: optionalCedis,
+  /** Only used when the variant is created. Later changes go through stock adjustments. */
+  initialStock: z.coerce.number().int().min(0).max(10_000).default(0),
   lowStockThreshold: z.coerce.number().int().min(0).max(1000).default(2),
-  isActive: z.coerce.boolean().default(true),
+  isActive: checkbox,
 });
 
 export const productInputSchema = z
   .object({
     name: text(120, 2),
     slug,
-    sku: text(40, 3).transform((s) => s.toUpperCase()),
+    sku: text(40, 3)
+      .transform((s) => s.toUpperCase())
+      .pipe(z.string().regex(/^[A-Z0-9-]+$/, "Letters, numbers and hyphens only.")),
     shortDescription: optionalText(240),
     description: text(5000, 10),
     price: cedisToPesewas.refine((p) => p > 0, "Price must be more than zero."),
-    salePrice: cedisToPesewas.optional(),
+    salePrice: optionalCedis,
     status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]),
-    primaryCategoryId: z.string().optional(),
+    primaryCategoryId: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
     categoryIds: z.array(z.string()).max(20).default([]),
-    isFeatured: z.coerce.boolean().default(false),
-    isBestSeller: z.coerce.boolean().default(false),
-    isNewArrival: z.coerce.boolean().default(false),
+    collectionIds: z.array(z.string()).max(20).default([]),
+    isFeatured: checkbox,
+    isBestSeller: checkbox,
+    isNewArrival: checkbox,
     sizingNote: optionalText(500),
     fabricAndCare: optionalText(1000),
     seoTitle: optionalText(70),
@@ -96,7 +92,11 @@ export const productInputSchema = z
       ctx.addIssue({ code: "custom", path: ["salePrice"], message: "Sale price must be lower than the regular price." });
     }
     const combos = new Set<string>();
+    const skus = new Set<string>();
     p.variants.forEach((v, i) => {
+      if (v.priceOverride != null && v.priceOverride <= 0) ctx.addIssue({ code: "custom", path: ["variants", i], message: "A variant price must be more than zero." });
+      if (skus.has(v.sku)) ctx.addIssue({ code: "custom", path: ["variants", i], message: `SKU ${v.sku} is used twice.` });
+      skus.add(v.sku);
       const key = `${v.sizeId}:${v.colourId}`;
       if (combos.has(key)) ctx.addIssue({ code: "custom", path: ["variants", i], message: "This size and colour already exists." });
       combos.add(key);
@@ -112,8 +112,8 @@ export const categoryInputSchema = z.object({
   slug,
   description: optionalText(300),
   sortOrder: z.coerce.number().int().min(0).max(10_000).default(0),
-  isActive: z.coerce.boolean().default(true),
-  showOnHomepage: z.coerce.boolean().default(false),
+  isActive: checkbox,
+  showOnHomepage: checkbox,
   seoTitle: optionalText(70),
   seoDescription: optionalText(170),
 });
@@ -128,13 +128,13 @@ export const couponInputSchema = z
     description: optionalText(200),
     type: z.enum(["PERCENTAGE", "FIXED_AMOUNT"]),
     value: z.string(),
-    minSubtotal: cedisToPesewas.optional(),
-    maxDiscount: cedisToPesewas.optional(),
-    startsAt: z.coerce.date().optional(),
-    endsAt: z.coerce.date().optional(),
-    usageLimit: z.coerce.number().int().positive().optional(),
-    perCustomerLimit: z.coerce.number().int().positive().optional(),
-    isActive: z.coerce.boolean().default(true),
+    minSubtotal: optionalCedis,
+    maxDiscount: optionalCedis,
+    startsAt: optionalDate,
+    endsAt: optionalDate,
+    usageLimit: optionalInt(1, 1_000_000),
+    perCustomerLimit: optionalInt(1, 1000),
+    isActive: checkbox,
   })
   .transform((c, ctx) => {
     let value: number;

@@ -33,3 +33,10 @@ export function whatsappUrl(number: string, message: string): string {
   const text = encodeURIComponent(message);
   return digits ? `https://wa.me/${digits}?text=${text}` : `https://wa.me/?text=${text}`;
 }
+
+/** "amara@example.com" → "a••••@example.com" (for roles without full customer access). */
+export function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!domain) return "•••";
+  return `${local.slice(0, 1)}${"•".repeat(Math.max(2, Math.min(6, local.length - 1)))}@${domain}`;
+}

@@ -3,7 +3,10 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * End-to-end tests against a production build (`npm run build` first).
  * Uses the database in DATABASE_URL, which must be migrated and seeded.
- * Tests only create guest carts and throwaway customer accounts.
+ * Tests create guest carts, throwaway customer accounts and an e2e product
+ * that is deleted again. Admin tests sign in as the dev accounts from
+ * `npm run admin:create` (owner@example.test, staff@example.test) and the dev
+ * customer cust@example.test; override with the E2E_* variables in tests/e2e/auth.setup.ts.
  */
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
@@ -17,8 +20,10 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL, trace: "off" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    // Signs in the dev team accounts once (sign-in is rate limited in production builds).
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, dependencies: ["setup"] },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined

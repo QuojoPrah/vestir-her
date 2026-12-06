@@ -45,13 +45,14 @@ describe("addressSchema", () => {
 describe("productInputSchema", () => {
   const base = {
     name: "Amara Midi", slug: "amara-midi", sku: "vh-amr", description: "A beautiful dress.", price: "450", status: "ACTIVE",
-    variants: [{ sizeId: "s", colourId: "c", sku: "vh-amr-s", stockOnHand: "3" }],
+    variants: [{ sizeId: "s", colourId: "c", sku: "vh-amr-s", initialStock: "3", isActive: "on" }],
   };
   it("accepts a valid product and converts money", () => {
     const p = productInputSchema.parse(base);
     expect(p.price).toBe(45000);
     expect(p.sku).toBe("VH-AMR");
-    expect(p.variants[0].stockOnHand).toBe(3);
+    expect(p.variants[0].initialStock).toBe(3);
+    expect(p.variants[0].isActive).toBe(true);
   });
   it("rejects a sale price at or above the price", () => {
     expect(productInputSchema.safeParse({ ...base, salePrice: "450" }).success).toBe(false);

@@ -120,3 +120,30 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   }
   return out;
 }
+
+/**
+ * HTML checkbox: present ("on") means true, absent means false. JSON booleans
+ * and "true"/"false" strings are accepted too. (z.coerce.boolean() would treat
+ * the string "false" as true, and a default would tick unticked boxes.)
+ */
+export const checkbox = z.preprocess((v) => v === true || v === "on" || v === "true" || v === "1", z.boolean());
+
+/** Optional whole number from a form field; empty means undefined. */
+export const optionalInt = (min: number, max: number) =>
+  z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.number().int().min(min).max(max).optional());
+
+/** Optional date from an <input type="date"> or datetime-local. */
+export const optionalDate = z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.date().optional());
+
+/** Optional cedi amount; empty means undefined. */
+export const optionalCedis = z.preprocess((v) => (v === "" || v == null ? undefined : v), z.string().optional()).pipe(
+  z.union([z.undefined(), z.string()]).transform((v, ctx) => {
+    if (v === undefined) return undefined;
+    const r = cedisToPesewas.safeParse(v);
+    if (!r.success) {
+      ctx.addIssue({ code: "custom", message: r.error.issues[0]?.message ?? "Enter an amount in cedis." });
+      return z.NEVER;
+    }
+    return r.data;
+  }),
+);
